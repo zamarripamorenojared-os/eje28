@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Convertidor de Temperatura</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0f;
+      --surface: #16161a;
+      --border: #2a2a32;
+      --accent: #e8f55a;
+      --accent-dim: #b8c438;
+      --text: #f0eeea;
+      --muted: #6b6b78;
+      --mono: 'DM Mono', monospace;
+      --display: 'Syne', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      overflow-x: hidden;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(232,245,90,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232,245,90,0.03) 1px, transparent 1px);
+      background-size: 48px 48px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+    }
+
+    .badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 4px 10px;
+      border-radius: 2px;
+      margin-bottom: 1.25rem;
+    }
+
+    h1 {
+      font-family: var(--display);
+      font-size: clamp(2rem, 8vw, 3rem);
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.4rem;
+      color: var(--text);
+    }
+
+    h1 span { color: var(--accent); }
+
+    .formula {
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 2.5rem;
+      letter-spacing: 0.05em;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2rem;
+    }
+
+    .field-label {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 1.5rem;
+    }
+
+    input[type="number"] {
+      flex: 1;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 18px;
+      padding: 12px 16px;
+      outline: none;
+      transition: border-color 0.15s;
+      -moz-appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    input[type="number"]:focus { border-color: var(--accent); }
+
+    button {
+      background: var(--accent);
+      color: #0d0d0f;
+      border: none;
+      border-radius: 4px;
+      font-family: var(--display);
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.03em;
+      padding: 12px 20px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    button:hover { background: var(--accent-dim); }
+    button:active { transform: scale(0.97); }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 0 0 1.5rem;
+    }
+
+    .result-label {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+
+    .result-main {
+      font-family: var(--mono);
+      font-size: clamp(14px, 4vw, 18px);
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 1.25rem;
+      word-break: break-all;
+    }
+
+    .chips {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .chip {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px 14px;
+    }
+
+    .chip-label {
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .chip-value {
+      font-size: 22px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .error-msg {
+      font-size: 13px;
+      color: #f56a6a;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .footer {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    #output { display: none; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    #output.visible {
+      display: block;
+      animation: fadeIn 0.25s ease;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="badge">Utilidad &mdash; Temperatura</div>
+  <h1>Celsius <span>&rarr;</span><br>Fahrenheit</h1>
+  <p class="formula">F = C &times; 9/5 + 32</p>
+
+  <div class="card">
+    <label class="field-label" for="celsiusInput">Temperatura (°C)</label>
+    <div class="input-row">
+      <input type="number" id="celsiusInput" placeholder="ej. 25" step="any" />
+      <button onclick="convertir()">Convertir</button>
+    </div>
+    <p class="error-msg" id="errorMsg">Ingresa un número válido.</p>
+
+    <div id="output">
+      <hr class="divider" />
+      <p class="result-label">Resultado</p>
+      <p class="result-main" id="resultText"></p>
+      <div class="chips">
+        <div class="chip">
+          <div class="chip-label">Celsius</div>
+          <div class="chip-value" id="chipC"></div>
+        </div>
+        <div class="chip">
+          <div class="chip-label">Fahrenheit</div>
+          <div class="chip-value" id="chipF"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <p class="footer">Presiona Enter o el botón para convertir</p>
+</div>
+
+<script>
+  function convertir() {
+    const input = document.getElementById('celsiusInput');
+    const output = document.getElementById('output');
+    const errorMsg = document.getElementById('errorMsg');
+    const val = input.value.trim();
+
+    errorMsg.style.display = 'none';
+    output.classList.remove('visible');
+
+    if (val === '' || isNaN(Number(val))) {
+      errorMsg.style.display = 'block';
+      return;
+    }
+
+    const celsius = parseFloat(val);
+    const fahrenheit = celsius * 9 / 5 + 32;
+    const fStr = fahrenheit.toFixed(1);
+
+    document.getElementById('resultText').textContent =
+      celsius + ' Celsius = ' + fStr + ' Fahrenheit';
+    document.getElementById('chipC').textContent = celsius + ' °C';
+    document.getElementById('chipF').textContent = fStr + ' °F';
+
+    void output.offsetWidth; // reflow para reanimar
+    output.classList.add('visible');
+  }
+
+  document.getElementById('celsiusInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') convertir();
+  });
+</script>
+
+</body>
+</html>
